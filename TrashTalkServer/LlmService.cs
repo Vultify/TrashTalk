@@ -25,17 +25,12 @@ namespace TrashTalkServer
         private static readonly HttpClient Http = new();
         private static readonly Random Rng = new();
 
-        // Fired (fire-and-forget) whenever the player sends a message into a tracked PMC
-        // dialog. Waits a random "typing" delay, builds the prompt from the kill context +
-        // thread history, calls the configured backend, and mails the reply back into the
-        // same dialog. Every failure path ends in silence, never an error to the player.
+        // fire-and-forget per player message, random typing delay then reply, failures stay silent
         public async Task HandlePlayerMessage(MongoId sessionId, string dialogId, string playerText)
         {
             try
             {
-                // Dialogs created before the mod was installed have no captured kill
-                // context — synthesize one from the identity the dialog itself stores,
-                // so pre-existing PMC messages are fully usable too.
+                // pre-mod dialogs have no captured context, synthesize from the dialog's own sender info
                 if (!KillContextStore.TryGet(dialogId, out var ctx))
                 {
                     ctx = SynthesizeContext(sessionId, dialogId);
@@ -70,10 +65,7 @@ namespace TrashTalkServer
             }
         }
 
-        // Builds a KillContext for a dialog that predates the mod, using the PMC's
-        // UserDialogInfo stored on the dialog itself. Kill details stay unknown, but the
-        // vanilla opener in the thread history gives the LLM the gist of what happened.
-        // Persisted so the rolled personality stays stable across the whole conversation.
+        // kill details stay unknown here, persisted so the rolled personality stays stable
         private KillContext? SynthesizeContext(MongoId sessionId, string dialogId)
         {
             var dialogue = dialogueHelper.GetDialogueFromProfile(sessionId, new MongoId(dialogId));
@@ -102,9 +94,7 @@ namespace TrashTalkServer
             return ctx;
         }
 
-        // Belt-and-suspenders: even with prompt guardrails, small models occasionally emit a
-        // stray database-ID-shaped token. Strip any long run of hex/alnum gibberish (12+ chars)
-        // so an obvious artifact never reaches the player as if it were dialogue.
+        // small models leak id-shaped tokens even with prompt guardrails, strip them
         private static string SanitizeReply(string reply)
         {
             var cleaned = System.Text.RegularExpressions.Regex.Replace(
@@ -138,9 +128,7 @@ namespace TrashTalkServer
             {
                 "victim" => $"The player ({ctx.PlayerName}) killed you {DescribeKill(ctx)}. You messaged them after the raid, and now they are texting with you.",
                 "killer" => $"You killed the player ({ctx.PlayerName}) {DescribeKill(ctx)}. You messaged them after the raid, and now they are texting with you.",
-                // Pre-mod dialog: exact kill details unknown. Explicitly forbid fabricating
-                // specifics — a small model asked "how'd you kill me" here will otherwise
-                // invent nonsense (weapons, IDs). Tell it to stay vague/dismissive instead.
+                // details unknown, forbid inventing them or small models make stuff up
                 _ => "You and the player crossed paths in a recent raid — one of you killed the other. " +
                      "You do NOT remember the exact details of the fight (the weapon, the distance, where you hit them). " +
                      "If they ask for specifics you don't know, stay vague, brush it off, or change the subject — " +
@@ -159,8 +147,7 @@ namespace TrashTalkServer
                 new() { ["role"] = "system", ["content"] = system }
             };
 
-            // Replay the actual dialog thread (includes the vanilla canned opener and all
-            // prior exchanges) so the bot holds a coherent conversation.
+            // replay the real thread so the bot keeps a coherent conversation
             var dialogue = dialogueHelper.GetDialogueFromProfile(sessionId, new MongoId(dialogId));
             var history = dialogue?.Messages?
                 .Where(m => !string.IsNullOrWhiteSpace(m.Text))
@@ -186,8 +173,7 @@ namespace TrashTalkServer
                 }
             }
 
-            // Vanilla stores the player's message before our patch runs, so it's usually
-            // already in the history — only append it if it somehow wasn't.
+            // vanilla usually stored the player message before our patch ran
             if (!latestAlreadyInHistory)
             {
                 messages.Add(new Dictionary<string, string> { ["role"] = "user", ["content"] = latestPlayerText });

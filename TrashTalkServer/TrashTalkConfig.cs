@@ -21,12 +21,10 @@ namespace TrashTalkServer
     {
         [JsonPropertyName("llm")] public LlmConfig Llm { get; set; } = new();
 
-        // Randomized wait before the PMC "texts back" — sells the illusion of a real
-        // person typing, and hides all LLM latency behind it.
+        // random wait sells the typing illusion and hides LLM latency
         [JsonPropertyName("replyDelaySecondsMin")] public int ReplyDelaySecondsMin { get; set; } = 15;
         [JsonPropertyName("replyDelaySecondsMax")] public int ReplyDelaySecondsMax { get; set; } = 75;
 
-        // How many past messages of the thread get sent as context with each reply.
         [JsonPropertyName("historyMessageLimit")] public int HistoryMessageLimit { get; set; } = 12;
 
         [JsonPropertyName("personalities")] public List<string> Personalities { get; set; } = new()
@@ -62,7 +60,7 @@ namespace TrashTalkServer
             }
             catch (Exception)
             {
-                // fall through to defaults — a broken config file should never kill the server
+                // broken config falls through to defaults, never kills the server
             }
             return new TrashTalkConfig();
         }

@@ -5,9 +5,7 @@ using HarmonyLib;
 
 namespace TrashTalk
 {
-    // Client side of TrashTalk: unblocks the messenger's typing input for regular user
-    // dialogues (the PMC killer/victim messages) so the player can reply. The bot's
-    // dynamic responses are generated server-side (see TrashTalkServer).
+    // unblocks the messenger typing input for PMC dialogs, replies come from TrashTalkServer
     [BepInPlugin("com.vultify.trashtalk", "TrashTalk", "1.0.0")]
     public class TrashTalkPlugin : BaseUnityPlugin
     {
@@ -27,11 +25,8 @@ namespace TrashTalk
         }
     }
 
-    // The client only shows the chat input when DialogueClass.CanSendMessage returns true,
-    // and for a normal user dialogue that requires the sender to be in your friends list —
-    // which PMC bots never are. This postfix unblocks exactly that one case: a plain
-    // UserMessage dialogue that failed ONLY the friends-list check. The two ignore-list
-    // checks are re-verified here so blocked/blocking users stay unmessageable.
+    // chat input needs CanSendMessage true, PMC bots only ever fail the friends-list check,
+    // pass that one case but re-verify both ignore lists
     [HarmonyPatch(typeof(DialogueClass), nameof(DialogueClass.CanSendMessage))]
     internal static class CanSendMessagePatch
     {

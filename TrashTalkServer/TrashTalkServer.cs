@@ -29,9 +29,7 @@ namespace TrashTalkServer
         public override Dictionary<string, SemanticVersioning.Range> ModDependencies   { get; init; } = new();
     }
 
-    // Server side of TrashTalk: intercepts the player's replies to PMC killer/victim
-    // messages, calls the configured LLM backend (local Ollama by default, or any
-    // OpenAI-compatible API), and inserts the bot's dynamic response back into the dialogue.
+    // intercepts player replies to PMC messages and mails back an LLM response
     [Injectable(TypePriority = OnLoadOrder.PostDBModLoader)]
     public class TrashTalkMod(
         ISptLogger<TrashTalkMod> logger,

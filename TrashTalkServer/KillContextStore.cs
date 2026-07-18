@@ -7,8 +7,7 @@ using System.Text.Json.Serialization;
 
 namespace TrashTalkServer
 {
-    // Everything TrashTalk knows about one PMC dialog thread, captured at the moment the
-    // vanilla killer/victim message fires. Keyed by dialog id (= the bot's profile id).
+    // one PMC dialog's context, captured when the vanilla message fires, dialog id = bot profile id
     public class KillContext
     {
         [JsonPropertyName("dialogId")] public string DialogId { get; set; } = "";
@@ -29,8 +28,7 @@ namespace TrashTalkServer
         [JsonPropertyName("playerName")] public string PlayerName { get; set; } = "";
     }
 
-    // File-backed store so conversations stay alive across server restarts (the dialogs
-    // themselves persist in the profile, so our context has to persist too).
+    // file-backed, the dialogs persist in the profile so context has to persist too
     public static class KillContextStore
     {
         private static readonly ConcurrentDictionary<string, KillContext> Contexts = new();
@@ -51,7 +49,7 @@ namespace TrashTalkServer
             }
             catch (Exception)
             {
-                // corrupt store file — start fresh rather than break the server
+                // corrupt store file, start fresh
             }
         }
 
@@ -75,7 +73,7 @@ namespace TrashTalkServer
             }
             catch (Exception)
             {
-                // persistence is best-effort; in-memory store keeps working either way
+                // best-effort, in-memory store keeps working
             }
         }
     }

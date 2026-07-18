@@ -13,7 +13,7 @@ using SPTarkov.Server.Core.Services;
 
 namespace TrashTalkServer
 {
-    // Shared state for the static patch bodies — populated once by TrashTalkMod.OnLoad.
+    // shared state for the static patch bodies, populated by OnLoad
     internal static class PatchState
     {
         public static LlmService? Llm;
@@ -32,10 +32,8 @@ namespace TrashTalkServer
             return list[Rng.Next(list.Count)];
         }
 
-        // Aggressor.WeaponName / similar fields aren't display names — they're locale keys
-        // of the form "<templateId> Name" or "<templateId> ShortName". Resolve to the real
-        // localized weapon name; if that fails (unknown/custom item) return empty so a raw
-        // id never gets fed to the model as if it were a weapon.
+        // WeaponName fields are locale keys not display names, resolve or return empty,
+        // a raw id must never reach the model as if it were a weapon
         public static string ResolveWeaponName(string? raw)
         {
             if (string.IsNullOrWhiteSpace(raw))
@@ -43,7 +41,7 @@ namespace TrashTalkServer
                 return "";
             }
 
-            // Already a plain readable name? (no long hex run) — keep it.
+            // no hex run means already readable
             if (!System.Text.RegularExpressions.Regex.IsMatch(raw, @"[a-fA-F0-9]{12,}"))
             {
                 return raw.Trim();
@@ -56,7 +54,6 @@ namespace TrashTalkServer
                 {
                     return direct.Trim();
                 }
-                // Extract the id and try both key suffixes.
                 var m = System.Text.RegularExpressions.Regex.Match(raw, @"([a-fA-F0-9]{12,})");
                 if (m.Success)
                 {
@@ -66,7 +63,7 @@ namespace TrashTalkServer
                 }
             }
 
-            // Couldn't resolve — better to say nothing about the weapon than emit an id.
+            // better to say nothing than emit an id
             return "";
         }
 
@@ -77,9 +74,7 @@ namespace TrashTalkServer
         }
     }
 
-    // Captures kill context the moment vanilla decides a PMC the player killed might
-    // message them. We capture every victim regardless of vanilla's response-chance roll —
-    // contexts for dialogs that never get created are harmless and it keeps this simple.
+    // capture every victim regardless of vanilla's response-chance roll, unused contexts are harmless
     public class VictimResponsePatch : AbstractPatch
     {
         protected override MethodBase? GetTargetMethod()
@@ -127,7 +122,7 @@ namespace TrashTalkServer
         }
     }
 
-    // Same capture for the opposite direction: the PMC that killed the player.
+    // same capture, opposite direction
     public class KillerResponsePatch : AbstractPatch
     {
         protected override MethodBase? GetTargetMethod()
@@ -177,9 +172,7 @@ namespace TrashTalkServer
         }
     }
 
-    // The single choke point every typed player reply flows through. Vanilla has already
-    // stored the player's message in the dialog by the time this postfix runs; if the
-    // dialog is a tracked PMC, fire the LLM reply pipeline in the background.
+    // the one choke point every typed player reply flows through
     public class SendMessagePatch : AbstractPatch
     {
         protected override MethodBase? GetTargetMethod()
