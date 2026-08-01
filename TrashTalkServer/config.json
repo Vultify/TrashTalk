@@ -10,6 +10,8 @@
     "replyDelaySecondsMin": 15,
     "replyDelaySecondsMax": 75,
     "historyMessageLimit": 12,
+    "victimResponseChancePercent": null,
+    "killerResponseChancePercent": null,
     "personalities": [
         "cocky and taunting — you think the fight proved you're better, and you enjoy rubbing it in",
         "bitter and resentful — you're angry about how the fight went down and looking to blame anyone but yourself",

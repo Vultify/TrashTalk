@@ -27,6 +27,11 @@ namespace TrashTalkServer
 
         [JsonPropertyName("historyMessageLimit")] public int HistoryMessageLimit { get; set; } = 12;
 
+        // SPT only messages you on a 7% victim / 16% killer roll. Null leaves those alone;
+        // set a percentage to override. 100 makes every raid produce a message.
+        [JsonPropertyName("victimResponseChancePercent")] public double? VictimResponseChancePercent { get; set; }
+        [JsonPropertyName("killerResponseChancePercent")] public double? KillerResponseChancePercent { get; set; }
+
         [JsonPropertyName("personalities")] public List<string> Personalities { get; set; } = new()
         {
             "cocky and taunting — you think the fight proved you're better, and you enjoy rubbing it in",

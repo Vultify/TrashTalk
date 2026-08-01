@@ -4,6 +4,15 @@ All notable changes to TrashTalk are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-08-01
+### Added
+- `victimResponseChancePercent` and `killerResponseChancePercent` in `config.json` — override how often PMCs message you. SPT's own rates are 7% (victim) and 16% (killer), which makes testing a mod like this slow; set either to 100 and every eligible raid produces a message. Leave them `null` to keep SPT's values.
+### Changed
+- Now targets SPT 4.1.0 — requires SPT 4.1.x and will not load on 4.0.x
+- Server mod rebuilt for .NET 10 and the 4.1 mod API (interface-based metadata, async load, DI-managed patches)
+- Server half now installs to `SPT_Runtime/user/mods/TrashTalk/` — the server path moved in 4.1
+- Quieter startup: the console logs a single `Server mod loaded.` line instead of the backend URL, model name and patch count
+
 ## [1.0.0] - 2026-07-13
 ### Added
 - Initial release — reply to PMC killer/victim messages and get real, AI-generated responses

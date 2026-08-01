@@ -3,13 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using SPTarkov.DI.Annotations;
 using SPTarkov.Reflection.Patching;
 using SPTarkov.Server.Core.Controllers;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Eft.Dialog;
-using SPTarkov.Server.Core.Services;
+using SPTarkov.Server.Core.Services.Bot;
+using SPTarkov.Server.Core.Services.Locales;
 
 namespace TrashTalkServer
 {
@@ -75,6 +77,7 @@ namespace TrashTalkServer
     }
 
     // capture every victim regardless of vanilla's response-chance roll, unused contexts are harmless
+    [Injectable]
     public class VictimResponsePatch : AbstractPatch
     {
         protected override MethodBase? GetTargetMethod()
@@ -123,6 +126,7 @@ namespace TrashTalkServer
     }
 
     // same capture, opposite direction
+    [Injectable]
     public class KillerResponsePatch : AbstractPatch
     {
         protected override MethodBase? GetTargetMethod()
@@ -173,6 +177,7 @@ namespace TrashTalkServer
     }
 
     // the one choke point every typed player reply flows through
+    [Injectable]
     public class SendMessagePatch : AbstractPatch
     {
         protected override MethodBase? GetTargetMethod()
