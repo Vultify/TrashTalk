@@ -3,6 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>TrashTalkServer</AssemblyName>
+    <Authors>Vultify</Authors>
     <RootNamespace>TrashTalkServer</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
