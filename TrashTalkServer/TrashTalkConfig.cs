@@ -13,7 +13,8 @@ namespace TrashTalkServer
         [JsonPropertyName("model")] public string Model { get; set; } = "llama3.2";
         [JsonPropertyName("apiKey")] public string ApiKey { get; set; } = "";
         [JsonPropertyName("maxTokens")] public int MaxTokens { get; set; } = 150;
-        [JsonPropertyName("temperature")] public double Temperature { get; set; } = 0.9;
+        [JsonPropertyName("temperature")] public double? Temperature { get; set; } = 0.9;
+        [JsonPropertyName("tokenLimitField")] public string TokenLimitField { get; set; } = "auto";
         [JsonPropertyName("requestTimeoutSeconds")] public int RequestTimeoutSeconds { get; set; } = 120;
     }
 

@@ -3,6 +3,11 @@
 All notable changes to TrashTalk are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- OpenAI's own API: requests now send `max_completion_tokens` instead of `max_tokens` when the endpoint is api.openai.com (or Azure OpenAI). Its reasoning models (and newer chat models) answer `max_tokens` with HTTP 400, so every reply failed silently.
+- When the backend rejects the token-limit field or `temperature` with a 400, the request is retried once without it (or with the other field name), and the backend's error message is now logged instead of only the status code.
+### Added
+- `llm.tokenLimitField` in `config.json`: `auto` (default), `max_tokens`, `max_completion_tokens` or `none`. `llm.temperature` can be set to `null` to leave it out of the request.
 
 ## [2.0.0] - 2026-08-01
 ### Added
