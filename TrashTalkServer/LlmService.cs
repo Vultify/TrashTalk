@@ -195,39 +195,103 @@ namespace TrashTalkServer
 
         private async Task<string?> CallLlm(List<Dictionary<string, string>> messages)
         {
-            var payload = new Dictionary<string, object>
-            {
-                ["model"] = config.Llm.Model,
-                ["messages"] = messages,
-                ["max_tokens"] = config.Llm.MaxTokens,
-                ["temperature"] = config.Llm.Temperature,
-                ["stream"] = false,
-            };
+            var tokenField = TokenField(config.Llm);
+            var sendTemperature = config.Llm.Temperature.HasValue;
 
-            using var request = new HttpRequestMessage(HttpMethod.Post, config.Llm.Endpoint)
+            for (var attempt = 0; attempt < 2; attempt++)
             {
-                Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
-            };
-            if (!string.IsNullOrEmpty(config.Llm.ApiKey))
-            {
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config.Llm.ApiKey);
-            }
+                var payload = BuildPayload(config.Llm, messages, tokenField, sendTemperature);
+                using var request = new HttpRequestMessage(HttpMethod.Post, config.Llm.Endpoint)
+                {
+                    Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
+                };
+                if (!string.IsNullOrEmpty(config.Llm.ApiKey))
+                {
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config.Llm.ApiKey);
+                }
 
-            using var cts = new System.Threading.CancellationTokenSource(
-                TimeSpan.FromSeconds(config.Llm.RequestTimeoutSeconds));
-            using var response = await Http.SendAsync(request, cts.Token);
-            if (!response.IsSuccessStatusCode)
-            {
-                logger.Warning($"[TrashTalk] LLM backend returned {(int)response.StatusCode} — bot stays silent.");
+                using var cts = new System.Threading.CancellationTokenSource(
+                    TimeSpan.FromSeconds(config.Llm.RequestTimeoutSeconds));
+                using var response = await Http.SendAsync(request, cts.Token);
+                var body = await response.Content.ReadAsStringAsync(cts.Token);
+                if (response.IsSuccessStatusCode)
+                {
+                    using var doc = JsonDocument.Parse(body);
+                    return doc.RootElement
+                        .GetProperty("choices")[0]
+                        .GetProperty("message")
+                        .GetProperty("content")
+                        .GetString();
+                }
+
+                var error = ErrorMessage(body);
+                if (attempt == 0 && (int)response.StatusCode == 400)
+                {
+                    if (tokenField.Length > 0 && Mentions(error, tokenField))
+                    {
+                        tokenField = tokenField == "max_tokens" ? "max_completion_tokens" : "max_tokens";
+                        logger.Warning($"[TrashTalk] LLM backend rejected the token limit field, retrying with '{tokenField}': {error}");
+                        continue;
+                    }
+                    if (sendTemperature && Mentions(error, "temperature"))
+                    {
+                        sendTemperature = false;
+                        logger.Warning($"[TrashTalk] LLM backend rejected 'temperature', retrying without it: {error}");
+                        continue;
+                    }
+                }
+                logger.Warning($"[TrashTalk] LLM backend returned {(int)response.StatusCode} — bot stays silent. {error}");
                 return null;
             }
-
-            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cts.Token));
-            return doc.RootElement
-                .GetProperty("choices")[0]
-                .GetProperty("message")
-                .GetProperty("content")
-                .GetString();
+            return null;
         }
+
+        internal static string TokenField(LlmConfig llm)
+        {
+            var field = (llm.TokenLimitField ?? "auto").Trim().ToLowerInvariant();
+            if (field is "max_tokens" or "max_completion_tokens") return field;
+            if (field == "none") return "";
+            return Uri.TryCreate(llm.Endpoint, UriKind.Absolute, out var uri)
+                   && (uri.Host.Equals("api.openai.com", StringComparison.OrdinalIgnoreCase)
+                       || uri.Host.EndsWith(".openai.azure.com", StringComparison.OrdinalIgnoreCase))
+                ? "max_completion_tokens"
+                : "max_tokens";
+        }
+
+        internal static Dictionary<string, object> BuildPayload(
+            LlmConfig llm, List<Dictionary<string, string>> messages, string tokenField, bool sendTemperature)
+        {
+            var payload = new Dictionary<string, object>
+            {
+                ["model"] = llm.Model,
+                ["messages"] = messages,
+                ["stream"] = false,
+            };
+            if (tokenField.Length > 0 && llm.MaxTokens > 0) payload[tokenField] = llm.MaxTokens;
+            if (sendTemperature && llm.Temperature.HasValue) payload["temperature"] = llm.Temperature.Value;
+            return payload;
+        }
+
+        internal static string ErrorMessage(string body)
+        {
+            var text = body;
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                if (doc.RootElement.ValueKind == JsonValueKind.Object
+                    && doc.RootElement.TryGetProperty("error", out var err))
+                {
+                    text = err.ValueKind == JsonValueKind.Object && err.TryGetProperty("message", out var m)
+                        ? $"{m.GetString()}{(err.TryGetProperty("param", out var p) && p.ValueKind == JsonValueKind.String ? $" (param: {p.GetString()})" : "")}"
+                        : err.ToString();
+                }
+            }
+            catch (JsonException) { }
+            text = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            return text.Length > 300 ? text[..300] + "…" : text;
+        }
+
+        private static bool Mentions(string error, string field) =>
+            error.Contains(field, StringComparison.OrdinalIgnoreCase);
     }
 }

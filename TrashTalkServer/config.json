@@ -5,6 +5,7 @@
         "apiKey": "",
         "maxTokens": 150,
         "temperature": 0.9,
+        "tokenLimitField": "auto",
         "requestTimeoutSeconds": 120
     },
     "replyDelaySecondsMin": 15,
